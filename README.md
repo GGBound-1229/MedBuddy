@@ -1,4 +1,4 @@
-# MeBuddy2api
+# MedBuddy2api
 
 把 MedBuddy 桌面端的平台模型能力，转换成标准的 **Anthropic / OpenAI 兼容 API**，并支持**多账号池化 + 统一网关 + Web 控制台**。
 
@@ -64,8 +64,8 @@
 ## 快速开始
 
 ```bat
-git clone https://github.com/<you>/MeBuddy2api.git
-cd MeBuddy2api
+git clone https://github.com/<you>/MedBuddy2api.git
+cd MedBuddy2api
 
 REM 1. 放入 daemon
 copy "D:\path\to\medbuddy\resources\bin\tuttid.exe" runtime\
