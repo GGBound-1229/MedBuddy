@@ -2,6 +2,7 @@
 pool.db
 pool.db-*
 states/
+states
 runtime/*
 !runtime/.gitkeep
 
