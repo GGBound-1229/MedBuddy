@@ -1,0 +1,24 @@
+# 本地数据
+pool.db
+pool.db-*
+states/
+runtime/*
+!runtime/.gitkeep
+
+# 日志与缓存
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 导出物
+*.yaml
+!config.example.yaml

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MedBuddy 平台控制台</title>
+<style>
+  :root{
+    --bg:#F7F6F3; --card:#FFF; --line:#E3E1DA; --ink:#22221F; --ink2:#5F5E5A;
+    --ink3:#8E8C86; --accent:#0F6E56; --accent-bg:#E1F5EE; --warn:#993C1D;
+    --warn-bg:#FAECE7; --blue:#185FA5; --blue-bg:#E6F1FB; --amber:#854F0B;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  .muted{color:var(--ink3)}
+
+  /* ---- 登录 ---- */
+  #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:50}
+  #login .box{width:320px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px 24px}
+  #login h1{font-size:17px;font-weight:600;margin:0 0 4px}
+  #login .sub{color:var(--ink3);font-size:12px;margin-bottom:18px}
+  #login input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-size:14px;margin-bottom:12px}
+  #login input:focus{outline:none;border-color:var(--accent)}
+  #login button{width:100%;padding:10px;border-radius:9px;border:none;background:var(--accent);color:#fff;font-size:14px;cursor:pointer}
+  #login .err{color:var(--warn);font-size:12px;min-height:18px;margin-top:-6px;margin-bottom:6px}
+
+  /* ---- 主界面 ---- */
+  .wrap{max-width:1060px;margin:0 auto;padding:24px 20px 60px}
+  header{display:flex;align-items:baseline;gap:14px;margin-bottom:18px}
+  header h1{font-size:18px;font-weight:600;margin:0}
+  header .gw{color:var(--ink3);font-size:12px}
+  header .sp{flex:1}
+  header button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;color:var(--ink2)}
+  nav{display:flex;gap:4px;margin-bottom:16px;border-bottom:1px solid var(--line)}
+  nav a{padding:9px 14px;font-size:13px;color:var(--ink2);text-decoration:none;border-bottom:2px solid transparent;cursor:pointer}
+  nav a.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:500}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+  .card h2{font-size:13px;font-weight:600;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  .badge{font-size:12px;font-weight:500;padding:1px 8px;border-radius:20px;background:var(--accent-bg);color:var(--accent)}
+  .badge.red{background:var(--warn-bg);color:var(--warn)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-weight:500;color:var(--ink3);padding:6px 10px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+  td{padding:8px 10px 8px 0;border-bottom:1px solid #F0EEE9;vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .pill{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;font-weight:500}
+  .ok{background:var(--accent-bg);color:var(--accent)}
+  .dead{background:var(--warn-bg);color:var(--warn)}
+  .cool{background:#FAEEDA;color:var(--amber)}
+  .row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+  input[type=text],select{padding:8px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:#FDFDFC;color:var(--ink);font-family:inherit}
+  input[type=text]:focus{outline:none;border-color:var(--accent)}
+  button.act{padding:8px 15px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:13px;cursor:pointer;font-family:inherit;color:var(--ink)}
+  button.act:hover{background:#FAF9F6}
+  button.act.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.act.primary:hover{background:#0B5A46}
+  button.mini{padding:3px 9px;font-size:12px;color:var(--ink2);border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer}
+  button.mini:hover{background:#FAF9F6}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .job{margin-top:12px;padding:11px 13px;border-radius:9px;background:#FAF9F6;border:1px solid var(--line);display:none}
+  .job.show{display:block}
+  .linkbox{background:var(--blue-bg);border:1px solid #B5D4F4;border-radius:8px;padding:9px 11px;margin:8px 0}
+  .linkbox a{color:var(--blue);word-break:break-all;font-size:12px}
+  .err{background:var(--warn-bg);border:1px solid #F0C4B3;color:var(--warn);padding:9px 11px;border-radius:8px;font-size:13px;margin-top:10px;display:none}
+  .err.show{display:block}
+  pre{background:#23231F;color:#E8E6E0;padding:13px;border-radius:9px;overflow:auto;font-size:12px;line-height:1.5}
+  .foot{color:var(--ink3);font-size:12px;margin-top:20px;line-height:1.8}
+  .spin{display:inline-block;width:11px;height:11px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="box">
+    <h1>MedBuddy 平台控制台</h1>
+    <div class="sub">请输入管理密码</div>
+    <input type="password" id="pw" placeholder="管理密码" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <button onclick="doLogin()">登录</button>
+    <div class="foot" style="margin-top:14px">首次启动时密码打印在网关终端里</div>
+  </div>
+</div>
+
+<div class="wrap hide" id="app">
+  <header>
+    <h1>MedBuddy 平台</h1>
+    <span class="gw" id="gw"></span>
+    <span class="sp"></span>
+    <button onclick="doLogout()">退出</button>
+  </header>
+
+  <nav>
+    <a data-tab="pool" class="on">账号池</a>
+    <a data-tab="keys">密钥</a>
+    <a data-tab="models">模型</a>
+    <a data-tab="logs">日志</a>
+    <a data-tab="settings">设置</a>
+  </nav>
+
+  <!-- 账号池 -->
+  <section id="tab-pool">
+    <div class="card">
+      <h2>账号池 <span class="badge" id="poolStat">—</span></h2>
+      <table><thead><tr><th>备注</th><th>key 前缀</th><th>周额度</th><th>状态</th><th>模型</th><th></th></tr></thead>
+      <tbody id="poolRows"></tbody></table>
+      <div class="row" style="margin-top:14px">
+        <button class="act" onclick="refreshAll(this)">全部验活</button>
+        <button class="act" onclick="exportYaml(this)">导出配置</button>
+      </div>
+      <pre id="yaml" class="hide" style="margin-top:12px"></pre>
+    </div>
+    <div class="card">
+      <h2>加账号</h2>
+      <div class="row">
+        <input type="text" id="newName" placeholder="备注名，会成为状态目录名" style="flex:1;min-width:200px">
+        <button class="act primary" id="addBtn" onclick="addAccount()">开始</button>
+      </div>
+      <div class="job" id="job">
+        <div><span class="spin" id="spin"></span><b id="stepText">准备中</b></div>
+        <div class="linkbox hide" id="linkbox">在浏览器登录这个账号：<br><a id="loginUrl" href="#" target="_blank" rel="noreferrer">打开登录页</a></div>
+        <div class="row" style="margin-top:8px"><button class="mini" onclick="cancelJob()">取消</button></div>
+        <div class="err" id="jobErr"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 密钥 -->
+  <section id="tab-keys" class="hide">
+    <div class="card">
+      <h2>客户端密钥 <span class="badge" id="keyStat">—</span></h2>
+      <table><thead><tr><th>密钥</th><th>备注</th><th>限定模型</th><th>调用</th><th>最近使用</th><th>状态</th><th></th></tr></thead>
+      <tbody id="keyRows"></tbody></table>
+      <div class="row" style="margin-top:14px">
+        <input type="text" id="keyNote" placeholder="备注，例如 老王笔记本">
+        <input type="text" id="keyModels" placeholder="限定模型（留空=全部），逗号分隔">
+        <button class="act primary" onclick="createKey(this)">生成密钥</button>
+      </div>
+      <div class="foot">新密钥只在这里显示一次，请立即复制。禁用后该 key 立即无法调用。</div>
+    </div>
+  </section>
+
+  <!-- 模型 -->
+  <section id="tab-models" class="hide">
+    <div class="card">
+      <h2>可用模型 <span class="badge" id="mdlStat">—</span></h2>
+      <table><thead><tr><th>真实模型</th><th>对外别名</th><th>启用</th><th></th></tr></thead>
+      <tbody id="mdlRows"></tbody></table>
+      <div class="foot">关闭后客户端调用该模型会返回 404；填了别名则对外只暴露别名。</div>
+    </div>
+  </section>
+
+  <!-- 日志 -->
+  <section id="tab-logs" class="hide">
+    <div class="card">
+      <h2>请求日志 <span class="badge" id="logStat">—</span></h2>
+      <table><thead><tr><th>时间</th><th>密钥</th><th>账号</th><th>模型</th><th>状态</th><th>token 入/出</th><th>耗时</th></tr></thead>
+      <tbody id="logRows"></tbody></table>
+      <div class="row" style="margin-top:14px"><button class="act" onclick="loadLogs()">刷新</button></div>
+    </div>
+  </section>
+
+  <!-- 设置 -->
+  <section id="tab-settings" class="hide">
+    <div class="card">
+      <h2>修改控制台密码</h2>
+      <div class="row" style="align-items:flex-start">
+        <input type="password" id="pwOld" placeholder="当前密码" autocomplete="current-password" style="width:100%;max-width:320px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px">
+      </div>
+      <div class="row" style="margin-top:9px">
+        <input type="password" id="pwNew" placeholder="新密码" autocomplete="new-password" style="width:100%;max-width:320px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px">
+      </div>
+      <div class="row" style="margin-top:9px">
+        <input type="password" id="pwNew2" placeholder="再输一次新密码" autocomplete="new-password" style="width:100%;max-width:320px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;font-size:13px">
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="act primary" id="pwBtn" onclick="changePassword()">保存</button>
+        <span class="muted" id="pwMsg" style="font-size:12px"></span>
+      </div>
+      <div class="foot">
+        改完会强制退出，需要用新密码重新登录。<br>
+        忘了密码：在网关终端加 <span class="mono">--admin-password 新密码</span> 重启即可重置。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>网关信息</h2>
+      <table>
+        <tbody id="infoRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="foot" id="foot"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let jobId = null, jobTimer = null, curTab = 'pool';
+
+function showLogin(){ $('login').style.display='flex'; $('app').classList.add('hide'); }
+function showApp(){ $('login').style.display='none'; $('app').classList.remove('hide'); }
+
+async function api(method, url, body){
+  const opt = {method, headers:{}, credentials:'same-origin'};
+  if (body){ opt.headers['Content-Type']='application/json'; opt.body=JSON.stringify(body); }
+  const r = await fetch(url, opt);
+  if (r.status === 401 && !url.includes('/admin/login')){ showLogin(); throw new Error('unauth'); }
+  const t = await r.text();
+  let d; try{ d = JSON.parse(t); }catch(e){ d = t; }
+  if (!r.ok) throw new Error((d && d.error && (d.error.message||d.error)) || ('HTTP '+r.status));
+  return d;
+}
+
+async function doLogin(){
+  const pw = $('pw').value;
+  $('loginErr').textContent = '';
+  try{
+    await api('POST','/admin/login',{password:pw});
+    $('pw').value='';
+    showApp(); boot();
+  }catch(e){ $('loginErr').textContent = e.message.includes('密码') ? '密码错误' : '登录失败'; }
+}
+$('pw').addEventListener('keydown', e=>{ if(e.key==='Enter') doLogin(); });
+
+async function doLogout(){ try{ await api('POST','/admin/logout',{}); }catch(e){} showLogin(); }
+
+/* ---- 账号池 ---- */
+function fmtQ(q){ return (q==null) ? '—' : q.toFixed(1)+'%'; }
+function fmtT(ts){ if(!ts) return '—'; const d=new Date(ts*1000); return d.toLocaleTimeString('zh-CN',{hour12:false}); }
+
+async function loadPool(){
+  try{
+    const d = await api('GET','/admin/pool');
+    const acc = d.accounts||[];
+    const usable = acc.filter(a=>a.state==='ok').length;
+    $('poolStat').textContent = usable+' / '+acc.length+' 可用';
+    $('poolStat').className = 'badge' + (usable?'':' red');
+    if(!acc.length){ $('poolRows').innerHTML = '<tr><td colspan="6" class="muted">池子为空，先加一个账号</td></tr>'; return; }
+    $('poolRows').innerHTML = acc.map(a=>`<tr>
+      <td>${esc(a.name)}</td>
+      <td class="mono">${esc(a.prefix)}…</td>
+      <td>${fmtQ(a.quota)}</td>
+      <td><span class="pill ${a.state==='ok'?'ok':(a.state==='dead'?'dead':'cool')}">${
+        a.state==='ok'?'正常':(a.state==='dead'?'失效':'冷却 '+a.cooldown_left+'s')}</span></td>
+      <td class="muted" style="font-size:12px">${esc((a.models||[]).join(', '))}</td>
+      <td style="text-align:right"><button class="mini" onclick="removeAcc('${esc(a.name)}')">移除</button></td>
+    </tr>`).join('');
+  }catch(e){}
+}
+
+async function removeAcc(name){
+  if(!confirm('从池中移除「'+name+'」？磁盘状态目录不删。')) return;
+  try{ await api('POST','/admin/remove',{name}); loadPool(); }catch(e){ alert(e.message); }
+}
+
+async function refreshAll(btn){
+  btn.disabled=true; const t=btn.textContent; btn.textContent='验活中…';
+  try{
+    const d = await api('POST','/admin/refresh',{});
+    const bad = (d.results||[]).filter(x=>!x.ok).map(x=>x.name);
+    $('foot').textContent = bad.length ? ('失效：'+bad.join(', ')+'（需重新加）') : '全部验活通过';
+    loadPool(); loadModels();
+  }catch(e){ $('foot').textContent = '验活失败: '+e.message; }
+  btn.disabled=false; btn.textContent=t;
+}
+
+async function exportYaml(btn){
+  try{
+    const r = await fetch('/admin/export',{credentials:'same-origin'});
+    const txt = await r.text();
+    $('yaml').textContent = txt; $('yaml').classList.remove('hide');
+    try{ await navigator.clipboard.writeText(txt); btn.textContent='已复制'; }
+    catch(e){ btn.textContent='已生成'; }
+  }catch(e){ btn.textContent='失败'; }
+  setTimeout(()=>btn.textContent='导出配置',1500);
+}
+
+async function addAccount(){
+  const name = $('newName').value.trim();
+  if(!name){ $('newName').focus(); return; }
+  $('addBtn').disabled=true; $('job').classList.add('show');
+  $('jobErr').classList.remove('show'); $('linkbox').classList.add('hide');
+  $('stepText').textContent='提交中…'; $('spin').style.display='inline-block';
+  try{
+    const d = await api('POST','/admin/add',{name});
+    jobId = d.job_id; jobTimer = setInterval(pollJob,2000);
+  }catch(e){
+    $('jobErr').textContent=e.message; $('jobErr').classList.add('show');
+    $('spin').style.display='none'; $('addBtn').disabled=false;
+  }
+}
+
+async function pollJob(){
+  if(!jobId) return;
+  try{
+    const d = await api('GET','/admin/job?id='+jobId);
+    $('stepText').textContent = d.step || d.state;
+    if(d.login_url){ $('linkbox').classList.remove('hide'); $('loginUrl').href=d.login_url; }
+    if(d.state==='done'){
+      clearInterval(jobTimer); jobId=null;
+      $('spin').style.display='none';
+      $('stepText').textContent='已入池 '+(d.prefix||'')+'… 额度 '+fmtQ(d.quota);
+      $('newName').value=''; loadPool(); loadModels();
+    }else if(d.state==='failed'){
+      clearInterval(jobTimer); jobId=null;
+      $('jobErr').textContent='失败：'+(d.error||''); $('jobErr').classList.add('show');
+      $('spin').style.display='none'; $('addBtn').disabled=false;
+    }
+  }catch(e){}
+}
+
+async function cancelJob(){ if(!jobId) return; try{ await api('POST','/admin/cancel',{job_id:jobId}); }catch(e){} $('stepText').textContent='正在取消…'; }
+
+/* ---- 密钥 ---- */
+async function loadKeys(){
+  try{
+    const d = await api('GET','/admin/keys');
+    const ks = d.keys||[];
+    $('keyStat').textContent = ks.filter(k=>k.enabled).length+' / '+ks.length+' 启用';
+    if(!ks.length){ $('keyRows').innerHTML='<tr><td colspan="7" class="muted">还没有密钥</td></tr>'; return; }
+    $('keyRows').innerHTML = ks.map(k=>`<tr>
+      <td class="mono">${esc(k.key.slice(0,10))}…${esc(k.key.slice(-4))}</td>
+      <td>${esc(k.note)||'<span class="muted">—</span>'}</td>
+      <td class="muted" style="font-size:12px">${esc(k.models)||'全部'}</td>
+      <td>${k.total_calls||0}</td>
+      <td class="muted" style="font-size:12px">${k.last_used_at?new Date(k.last_used_at*1000).toLocaleString('zh-CN',{hour12:false}):'—'}</td>
+      <td><span class="pill ${k.enabled?'ok':'dead'}">${k.enabled?'启用':'禁用'}</span></td>
+      <td style="text-align:right">
+        <button class="mini" onclick="copyText('${esc(k.key)}')">复制</button>
+        <button class="mini" onclick="toggleKey(${k.id})">${k.enabled?'禁用':'启用'}</button>
+        <button class="mini" onclick="delKey(${k.id})">删除</button>
+      </td></tr>`).join('');
+  }catch(e){}
+}
+
+async function createKey(btn){
+  btn.disabled=true;
+  try{
+    const d = await api('POST','/admin/keys/create',{note:$('keyNote').value.trim(), models:$('keyModels').value.trim()});
+    $('keyNote').value=''; $('keyModels').value='';
+    loadKeys();
+    try{ await navigator.clipboard.writeText(d.key); }catch(e){}
+    alert('新密钥已生成并复制到剪贴板：\n\n'+d.key);
+  }catch(e){ alert('失败: '+e.message); }
+  btn.disabled=false;
+}
+
+async function toggleKey(id){ try{ await api('POST','/admin/keys/toggle',{id}); loadKeys(); }catch(e){ alert(e.message); } }
+async function delKey(id){ if(!confirm('删除这把密钥？调用方会立刻失效。')) return; try{ await api('POST','/admin/keys/delete',{id}); loadKeys(); }catch(e){ alert(e.message); } }
+function copyText(t){ navigator.clipboard.writeText(t).catch(()=>{}); }
+
+/* ---- 模型 ---- */
+async function loadModels(){
+  try{
+    const d = await api('GET','/admin/models');
+    const ms = d.models||[];
+    $('mdlStat').textContent = ms.filter(m=>m.enabled).length+' / '+ms.length+' 启用';
+    if(!ms.length){ $('mdlRows').innerHTML='<tr><td colspan="4" class="muted">池子里还没有模型，先加账号</td></tr>'; return; }
+    $('mdlRows').innerHTML = ms.map(m=>`<tr>
+      <td class="mono">${esc(m.model)}</td>
+      <td><input type="text" value="${esc(m.alias)}" placeholder="不改就用真名" style="width:180px"
+           onchange="saveModel('${esc(m.model)}', this.value, ${m.enabled})"></td>
+      <td><input type="checkbox" ${m.enabled?'checked':''}
+           onchange="saveModel('${esc(m.model)}', this.closest('tr').querySelector('input[type=text]').value, this.checked?1:0)"></td>
+      <td></td></tr>`).join('');
+  }catch(e){}
+}
+
+async function saveModel(model, alias, enabled){
+  try{ await api('POST','/admin/models/update',{model, alias, enabled: !!enabled}); loadModels(); }
+  catch(e){ alert(e.message); }
+}
+
+/* ---- 日志 ---- */
+async function loadLogs(){
+  try{
+    const d = await api('GET','/admin/logs?limit=100');
+    const ls = d.logs||[];
+    $('logStat').textContent = ls.length+' 条';
+    if(!ls.length){ $('logRows').innerHTML='<tr><td colspan="7" class="muted">还没有请求</td></tr>'; return; }
+    $('logRows').innerHTML = ls.map(l=>`<tr>
+      <td class="mono muted">${new Date(l.ts*1000).toLocaleTimeString('zh-CN',{hour12:false})}</td>
+      <td class="mono">${esc(l.key_prefix||'')}…</td>
+      <td>${esc(l.account||'—')}</td>
+      <td class="mono">${esc(l.model||'')}</td>
+      <td><span class="pill ${l.status===200?'ok':'dead'}">${l.status}</span></td>
+      <td class="muted">${(l.in_tokens==null?'—':l.in_tokens)+' / '+(l.out_tokens==null?'—':l.out_tokens)}</td>
+      <td class="muted">${l.ms==null?'—':l.ms+' ms'}</td>
+    </tr>`).join('');
+  }catch(e){}
+}
+
+/* ---- 设置 ---- */
+async function changePassword(){
+  const oldp = $('pwOld').value, np = $('pwNew').value, np2 = $('pwNew2').value;
+  const msg = $('pwMsg');
+  msg.style.color = 'var(--warn)';
+  if (!oldp || !np){ msg.textContent = '请填写当前密码和新密码'; return; }
+  if (np !== np2){ msg.textContent = '两次输入的新密码不一致'; return; }
+  $('pwBtn').disabled = true;
+  try{
+    await api('POST','/admin/password',{old: oldp, new: np});
+    msg.style.color = 'var(--accent)';
+    msg.textContent = '已修改，正在退出…';
+    setTimeout(()=>{ showLogin(); $('loginErr').textContent = '密码已修改，请用新密码登录'; }, 900);
+  }catch(e){
+    msg.textContent = e.message.includes('401') || e.message.includes('unauth')
+      ? '会话已失效，请重新登录' : (e.message || '修改失败');
+    $('pwBtn').disabled = false;
+  }
+}
+
+async function loadInfo(){
+  try{
+    const d = await api('GET','/admin/pool');
+    const acc = d.accounts || [];
+    const rows = [
+      ['网关地址', location.host],
+      ['账号池', acc.length + ' 个（可用 ' + acc.filter(a=>a.state==='ok').length + '）'],
+      ['对外端点', 'POST /v1/messages · POST /v1/chat/completions · GET /v1/models'],
+      ['管理端点', '仅本机 127.0.0.1 可访问'],
+      ['会话', '12 小时后过期；网关重启也会失效'],
+    ];
+    $('infoRows').innerHTML = rows.map(r=>
+      `<tr><td class="muted" style="width:120px">${esc(r[0])}</td><td class="mono">${esc(r[1])}</td></tr>`).join('');
+  }catch(e){}
+}
+
+/* ---- 导航 ---- */
+document.querySelectorAll('nav a').forEach(a=>{
+  a.onclick = ()=>{
+    curTab = a.dataset.tab;
+    document.querySelectorAll('nav a').forEach(x=>x.classList.toggle('on', x===a));
+    ['pool','keys','models','logs','settings'].forEach(t=>$('tab-'+t).classList.toggle('hide', t!==curTab));
+    if(curTab==='pool') loadPool();
+    if(curTab==='keys') loadKeys();
+    if(curTab==='models') loadModels();
+    if(curTab==='logs') loadLogs();
+    if(curTab==='settings') loadInfo();
+  };
+});
+
+async function boot(){
+  $('gw').textContent = location.host;
+  loadPool(); loadKeys(); loadModels();
+  setInterval(()=>{ if(curTab==='pool') loadPool(); }, 5000);
+}
+
+(async function init(){
+  try{
+    const d = await api('GET','/admin/me');
+    if(d.logged_in){ showApp(); boot(); } else showLogin();
+  }catch(e){ showLogin(); }
+})();
+</script>
+</body>
+</html>
